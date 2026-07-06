@@ -1,4 +1,4 @@
-# Feature Detection
+# NG Detector
 
 Real-time document/card rectangle detection from a live camera feed, implemented in pure TypeScript with zero native dependencies.
 
