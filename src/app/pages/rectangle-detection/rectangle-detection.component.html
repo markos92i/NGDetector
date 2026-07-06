@@ -1,0 +1,51 @@
+<div class="scanner-container">
+  <div class="camera-view">
+    <video class="video-feed" #video autoplay playsinline muted [hidden]="captured()" [class.mirrored]="mirrored()"></video>
+    <canvas class="detection-overlay" #canvas [class.captured]="captured()" [class.mirrored]="mirrored() && !captured()"></canvas>
+    <div class="guidance-hint" [class.fading]="!displayedHint() || captured()">{{ displayedHint() }}</div>
+  </div>
+
+  <div class="controls">
+    @if (captured()) {
+      <!-- Post-capture: discard / accept -->
+      <button class="action-button discard" (click)="discardCapture()" aria-label="Discard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="6" y1="6" x2="18" y2="18" />
+          <line x1="18" y1="6" x2="6" y2="18" />
+        </svg>
+      </button>
+
+      <div class="capture-button-spacer"></div>
+
+      <button class="action-button accept" (click)="acceptCapture()" aria-label="Accept">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 12 10 18 20 6" />
+        </svg>
+      </button>
+    } @else {
+      <!-- Scanning: switch camera / capture -->
+      <button
+        class="action-button switch-camera"
+        [disabled]="!canSwitchCamera()"
+        (click)="switchCamera()"
+        aria-label="Switch camera"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" style="transform: rotate(90deg)">
+          <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1-.25 1.94-.68 2.77l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1 .25-1.94.68-2.77l-1.46-1.46A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+        </svg>
+      </button>
+
+      <button
+        class="capture-button"
+        [class.active]="rectangleDetected() && isFocused()"
+        [disabled]="!rectangleDetected() || !isFocused()"
+        (click)="captureRectangle()"
+        aria-label="Capture"
+      >
+        <span class="capture-ring"></span>
+      </button>
+
+      <div class="action-button-spacer"></div>
+    }
+  </div>
+</div>

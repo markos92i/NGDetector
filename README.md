@@ -1,27 +1,53 @@
-# FeatureDetection
+# Feature Detection
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 1.7.3.
+Real-time document/card rectangle detection from a live camera feed, implemented in pure TypeScript with zero native dependencies.
 
-## Development server
+## Architecture
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+```
+src/app/
+├── libraries/
+│   ├── rectangle-detection/   # Core detection pipeline
+│   │   ├── canny.ts           # Canny edge detection (L1 norm, DFS hysteresis)
+│   │   ├── contours.ts        # Suzuki-Abe contour finding, approxPolyDP, convex hull
+│   │   ├── rectangle-detector.ts  # PHT + scoring (main entry point)
+│   │   └── types.ts           # Shared interfaces
+│   ├── video-capture/         # Camera access, frame sampling, autofocus
+│   └── perspective-correction/# 4-point perspective transform
+└── pages/
+    └── rectangle-detection/   # UI component (overlay, guidance, capture flow)
+```
 
-## Code scaffolding
+## Detection Pipeline
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+1. **Grayscale** — integer approximation `(77R + 150G + 29B) >> 8`
+2. **Canny edge detection** — Sobel 3×3, L1 magnitude, integer tangent NMS, DFS hysteresis
+3. **Probabilistic Hough Transform** — detects line segments from edges
+4. **Quadrilateral assembly** — combinatorial intersection of line pairs, angle validation (60°–120°, sum ≈ 360°)
+5. **Scoring** — each candidate is scored by:
+   - Edge density along each side (rejects sides without real edges)
+   - Opposite side proportion (rejects trapezoids)
+   - Interior/exterior contrast (rejects same-color regions)
+   - Area bonus (slight preference for larger candidates)
+6. **Temporal hysteresis** — persists detection across frames, prevents flickering
 
-## Build
+## Running
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `-prod` flag for a production build.
+```bash
+npm install
+npm start        # Dev server at http://localhost:4200
+npm run build    # Production build
+```
 
-## Running unit tests
+## Key Design Decisions
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+- **PHT over contour-based detection**: contours require closed edges which break with finger occlusion. PHT detects lines regardless of connectivity.
+- **Edge density scoring**: prevents false positives from background lines (wall creases, furniture edges) that form valid geometric rectangles but lack actual edges on all 4 sides.
+- **No external CV libraries**: all image processing (Canny, Hough, contours) is implemented in TypeScript for portability and bundle size control.
+- **Xorshift32 PRNG**: deterministic, faster than `Math.random()` for PHT's randomized point processing.
 
-## Running end-to-end tests
+## Tech Stack
 
-Run `ng e2e` to execute the end-to-end tests via [Protractor](http://www.protractortest.org/).
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI README](https://github.com/angular/angular-cli/blob/master/README.md).
+- Angular 22 (standalone components, signals)
+- TypeScript 5.8
+- Pure CSS (no UI framework)
